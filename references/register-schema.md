@@ -11,24 +11,38 @@ written only to the user's own `<config-root>`.
 
 ## Backend
 
-Two supported backends, chosen in `/setup-time` and recorded in
+Chosen in `/setup-time` and recorded in
 `<config-root>/plugins/admin.user-context.md` under `## Billing register`:
 
 - **Local files (default)** — one CSV per entity under
   `<config-root>/plugins/admin-register/`:
-  `customers.csv`, `projects.csv`, `line-items.csv`, `cost-assignments.csv`,
-  `billing-packets.csv`. Plain, portable, hand-editable — same philosophy as
-  `time-log.csv`.
-- **Airtable** — via the Airtable connector, if configured. The five entities map
-  to five tables in a base the user names during setup. `/setup-time` records the
-  base identifier in user-context; it is never written into plugin code, templates,
-  or docs. If the connector isn't available when an Airtable backend is chosen,
-  fall back to local files for that run and tell the user.
+  `customers.csv`, `projects.csv`, `line-items.csv`, `billing-packets.csv`.
+  Plain, portable, hand-editable — same philosophy as `time-log.csv`. Uses the
+  entity schema below.
+- **Google Sheets workbook** — a spreadsheet that is the register and, optionally,
+  the packet the accountant receives, via the Google Sheets connector. It does
+  **not** use the entity schema below, and the plugin does not fix its layout:
+  the user chooses the tabs, columns, row types and packet format, and
+  `/setup-time` records them as a layout map in user-context. How the map works
+  and the write rules are in `references/register-google-sheets.md`; an optional
+  starter layout is in `references/templates/register-workbook-starter.md`. The
+  spreadsheet ID and layout are never written into plugin code, templates, or
+  docs.
+- **Airtable (deprecated in 0.7.0)** — five tables in a base, one per entity. No
+  longer offered by `/setup-time`. A config that still names an Airtable register
+  is read-only: commands stop and ask the user to move to a Google Sheets workbook
+  or local files rather than write to it. This applies to the billing register
+  only; an Airtable base used as a production tracker (a unit-count source, see
+  the Google Sheets reference) is unaffected.
 
 Every command that reads or writes the register resolves the backend from
-user-context first — never assume local files.
+user-context first — never assume local files. If user-context marks a previous
+backend as retired, never read or write it.
 
-## Entities
+## Entities (local files backend)
+
+The Google Sheets workbook backend does not use these entities — see
+`references/register-google-sheets.md`.
 
 ### Customers
 
@@ -72,7 +86,10 @@ user-context first — never assume local files.
 | `installment_n` / `installment_of` | int | required if `installment_x_of_n` | |
 | `active` | boolean | yes | |
 
-### Cost assignments
+### Cost assignments (deprecated in 0.7.0)
+
+No longer drafted or read by any command. Existing `cost-assignments.csv` files
+are left alone. Vendor and subcontractor costs are the accountant's to assign.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -82,6 +99,9 @@ user-context first — never assume local files.
 | `notes` | string | no | So the accountant charges the cost to the right project |
 
 ### Billing packets (log)
+
+Local files backend only. In a Google Sheets workbook the register tab's packet
+rows are the log; there is no separate packets table.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -95,14 +115,16 @@ user-context first — never assume local files.
 
 ## Traceability rule
 
-Every line on a billing packet must trace back to a Line Item record, every Line
-Item to a Project, every Project to a Customer. `/invoices` validates this before
-drafting (see `commands/invoices.md` Step 1).
+Every line on a billing packet must trace back to a register record. Local files:
+a Line Item, which traces to a Project, which traces to a Customer. Google Sheets
+workbook: a register-tab row, which traces to a project row. `/invoices` validates
+this before drafting (see `commands/invoices.md` Step 1).
 
 ## `NEEDS CONFIRMATION`
 
 `/seed-register` and `/setup-notice` never guess a rate, term, or accounting name.
 Any field they can't source with confidence from the accounting system or the
-signed contract is written as the literal string `NEEDS CONFIRMATION` and listed
-separately for the user to resolve before the record is treated as active.
+signed contract is written as the literal string `NEEDS CONFIRMATION` (in a Google
+Sheets workbook: the cell is left blank and `NEEDS CONFIRMATION: <what>` goes in the
+row's Notes, so number columns stay numeric) and listed separately for the user to resolve before the record is treated as active.
 `/invoices` Step 1 validation blocks any line still carrying that value.

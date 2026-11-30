@@ -7,9 +7,18 @@ The pain: you do the work, your calendar reflects it, and then you either spend 
 ## What it does
 
 1. **`/track-time`** (daily or weekly) — pulls calendar events, classifies each as billable / non-billable / unknown by client, prompts for confirmation, and logs to `<config-root>/time-log.csv` by default.
-2. **`/invoices`** (monthly) — builds a billing packet for your accountant or bookkeeper, not client-facing invoices. For each active project it applies the billing register's line items and rules to the period, pulls hours from the time log for hourly lines, and produces one section per invoice plus an hours-log attachment. It drafts the handoff email and sends only when you approve. The packet is checked against the billing register and time log by the cortex `verifier` agent before you approve it; a failed line is blocked and shown with the evidence. Client-facing invoice documents are still available with `--legacy-documents`. (`/generate-invoices` is a deprecated alias.)
-3. **`/seed-register`** (once, or to refresh) — fills the billing register from your accounting system (customers, projects, product and service catalog) and your signed contracts.
-4. **`/setup-notice`** (per new client or project) — drafts billing-register records from a signed contract, produces a setup sheet for your accountant, and drafts the handoff email. Never sends. Clients's `/project-setup` runs the same logic at kickoff.
+2. **`/invoices`** (monthly) — builds a billing packet for your accountant or bookkeeper, not client-facing invoices. It reads the billing register, works out what bills this period from the contract lines still to bill, and checks first: nothing already billed, nothing over a contract cap, no invoice in your accounting system that the register doesn't know about. It writes the packet (one block per invoice, every line spelled out), records each line in the register, and drafts the handoff email. Nothing is sent until you approve. The packet is checked against the register and time log by the cortex `verifier` agent; a failed line is blocked and shown with the evidence. `/invoices --reconcile` runs after your accountant has issued the invoices: it pulls invoice numbers, dates and open balances back into the register and reports anything unmatched or duplicated. Client-facing invoice documents are still available with `--legacy-documents`. (`/generate-invoices` is a deprecated alias.)
+3. **`/seed-register`** (once, or to refresh) — builds or refreshes the billing register from your accounting system (customers, projects, invoices) and your signed contracts, without duplicating rows that are already there.
+4. **`/setup-notice`** (per new client or project) — adds the project to the billing register from the signed contract, with one to-bill line per contract line (each phase, milestone or fee), produces a setup sheet for your accountant, and drafts the handoff email. Never sends. A contract change updates the same rows. The clients plugin's `/project-setup` runs the same logic as a required step at kickoff.
+
+## The billing register
+
+One place that says what each contract allows, what has been invoiced and paid, what is in this month's packet, and what is left to bill. Two backends:
+
+- **Google Sheets workbook** — a spreadsheet that is the register and, if you like, also the packet your accountant receives. **You choose the layout**: your tabs, your columns, your packet format, and how much detail your accountant gets. `/setup-time` reads an existing workbook and maps it with you, or builds one from an optional starter layout that you can change first. See [`references/register-google-sheets.md`](references/register-google-sheets.md) and the [starter layout](references/templates/register-workbook-starter.md). The workbook is edited in place and never recreated.
+- **Local files** — CSVs under `<config-root>/plugins/admin-register/`.
+
+Airtable as a register backend was deprecated in 0.7.0. The spreadsheet ID, tab names and all billing data live in your own settings and workbook, never in this repo.
 
 ## Install
 
@@ -29,6 +38,7 @@ Run `/setup-time`. The interview captures:
 - **Calendar tagging conventions** — how you mark events as billable in your calendar (attendee domain matching / event title prefix / project tag)
 - **Default block rounding** — round to 15 min, 30 min, or actual
 - **Invoice preferences** — template, due-on-receipt vs net-30, where to deliver (email / portal / Drive folder)
+- **Billing register and accountant handoff** — the backend (for a Google Sheets workbook: the spreadsheet and its tab names), accounting connector, contract location, accountant recipients and packet format
 
 Saved to `<config-root>/plugins/admin.user-context.md`.
 
@@ -47,8 +57,8 @@ Works without companions, but the integrations make billing more accurate.
 .claude-plugin/plugin.json
 commands/
   track-time.md             Daily/weekly calendar → time-log
-  invoices.md               Monthly register + time-log → billing packet
-  seed-register.md          Fill the billing register from accounting + contracts
+  invoices.md               Monthly register + time-log → billing packet; --reconcile
+  seed-register.md          Build or refresh the billing register from accounting + contracts
   setup-notice.md           New client/project setup notice for the accountant
   generate-invoices.md      Deprecated alias → /invoices
   setup-time.md             Interview
@@ -57,11 +67,13 @@ skills/
   setup/SKILL.md            Auto-fires on setup phrases
 references/
   user-context.template.md  Structure (committed)
-  register-schema.md        The billing register format
+  register-schema.md        Register backends and the local-file format
+  register-google-sheets.md How a Google Sheets register is mapped, and its write rules
   setup-notice-generation.md  How setup notices are built
   time-log-schema.md        Documentation of the time-log file format
   templates/
     invoice-template.md     Immutable starter invoice template
+    register-workbook-starter.md  Optional starter layout for a workbook register
 ```
 
 ## The time-log file

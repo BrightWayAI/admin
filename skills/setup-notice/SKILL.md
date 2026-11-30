@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
 name: setup-notice
-description: Admin. Manually draft a new-customer/project setup notice for the accountant — billing-register records plus a setup sheet and draft handoff email. Auto-fires on "/setup-notice", "set up this project for billing", "draft the accountant setup email", "add this customer to the billing register". Normally runs automatically from clients:project-setup when a contract executes; use this for manual/corrective runs.
+description: Admin. Put a signed project into the billing register (the project plus one to-bill line per contract line) and draft the accountant setup sheet and handoff email. Also updates the same rows when a contract changes. Auto-fires on "/setup-notice", "set up this project for billing", "draft the accountant setup email", "add this customer to the billing register", "the contract was amended". Runs as a required step of clients:project-setup when a contract executes; use this for manual or corrective runs.
 ---
 
 <!-- OPENAI-ADAPTER:START -->

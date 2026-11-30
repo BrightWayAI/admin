@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: true
 name: seed-register
-description: Admin. Seed the billing register from your accounting system (QuickBooks first) and signed contracts. Auto-fires on "/seed-register", "import my customers from QuickBooks", "bootstrap my billing register", "load my contracts into the register". One-time or occasional re-run, never guesses a rate or term.
+description: Admin. Build or refresh the billing register (a Google Sheets workbook or local files) from your accounting system (QuickBooks first) and signed contracts, without duplicating rows that exist. Auto-fires on "/seed-register", "import my customers from QuickBooks", "bootstrap my billing register", "refresh the billing register", "load my contracts into the register". Safe to re-run; never guesses a rate or term.
 ---
 
 <!-- OPENAI-ADAPTER:START -->

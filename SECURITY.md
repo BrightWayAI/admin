@@ -10,17 +10,22 @@ Admin pulls calendar events to classify billable time and produce monthly invoic
 - **Time log** — `<config-root>/time-log.csv` by default for `/invoices` and deduplication.
 - **Plugin settings and templates** — `<config-root>/plugins/admin.user-context.md`, optional user template override, and the immutable bundled starter.
 - **Shared private profile** — `<config-root>/memory/me/identity.md` (read-only).
+- **Billing register** — the Google Sheets workbook or local files named in your settings.
+- **Accounting system** (if connected) — customers, projects and invoices, read-only, for `/seed-register` and `/invoices --reconcile`.
+- **Unit-count source** (if configured) — a production tracker's billable units.
 
 **Writes:**
 - **Time log** — `<config-root>/time-log.csv` by default (append-only by `/track-time`; `/invoices` flips the `invoiced` flag from `false` to `true` for billed rows). The user can manually edit the CSV.
 - **Plugin settings** — `<config-root>/plugins/admin.user-context.md` (after `/setup-time`).
+- **Billing register** — rows and month tabs in your own workbook (or local CSVs), each write previewed and confirmed. The workbook is edited in place.
+- **Unit-count source** (if configured) — one "invoiced on" date per billed unit, only after you confirm the packet was sent.
 - **Invoice drafts** — produced inline for review. Optionally handed to `anthropic-skills:invoice` or `docx` for final document creation; this plugin doesn't write the final docx.
 
 **Does not:**
 - **Modify calendar events.** Strictly read-only.
 - **Send invoices.** Drafts only; user reviews and sends manually (or via their billing tool).
 - **Modify CRM.** No CRM writes.
-- **Track payment status.** Once an invoice is generated, the plugin doesn't follow up on payment.
+- **Write to the accounting system.** Read-only. Open balances are copied into the register by `/invoices --reconcile`; the plugin does not chase payment.
 - **Send time-log data anywhere.** The log lives at its configured local path.
 
 ## Where data lives

@@ -4,6 +4,33 @@ All notable changes to time-tracking are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versions match `plugin.json`.
 
+## [0.7.0] — Google Sheets billing register; reconcile (2026-11-30)
+
+One Google Sheets workbook can now be the billing register and the packet the
+accountant receives. Airtable as a register backend is deprecated.
+
+### Added
+- **Google Sheets workbook backend** (`references/register-google-sheets.md`). The user chooses the layout: tabs, columns, row types, packet format and hours detail. Commands work from a layout map stored in user-context, not from fixed positions; a feature whose column is missing is switched off and reported, never forced. Write rules hold for any layout: edit in place, never recreate the file, formula columns stay formulas, keys match exactly, one row per billing event.
+- `references/templates/register-workbook-starter.md`: an optional starter layout (a register tab with invoice, packet and to-bill rows; a projects tab; a tab per month).
+- `/setup-time` records a Google Sheets backend three ways — map an existing workbook, build from the starter after the user edits it, or build from the user's own description — plus the spreadsheet ID, unit-count sources, and a retired previous backend.
+- `/invoices` new checks: a project whose invoiced + in-packet amount would exceed its contract value or cap, and any accounting-system invoice for an active customer with no register row.
+- `/invoices` Step 3.5: one packet row per contract line in the register, before the email is drafted.
+- `/invoices --reconcile`: pulls issued invoices from the accounting system, turns packet rows into invoice rows (number, dates, open balance, amount as a value), refreshes open balances, updates the "Invoice data as of" cell, and reports unmatched invoices and duplicates.
+- Unit-count sources: per-unit quantities come from a tab of billable units fed by a production tracker (all pages read), and the tracker's "invoiced on" field is stamped only after the user confirms the packet was sent.
+
+### Changed
+- `/invoices` on a workbook reads rates, caps, terms and billing rules from the projects tab, what is billed from the register's invoice rows, and what is left from to-bill rows; writes the packet where and how the layout says (for example a tab per month copied from the previous one). The email spells out every line in tables; when the accountant cannot open shared-drive links, the user is told to download the workbook as .xlsx and attach it.
+- `/setup-notice` and the shared setup-notice procedure add a project row and one to-bill row per contract line, using whatever estimate columns the layout has (with a low/high range: fixed fee low = high; hourly-under-cap uses phase estimates with the cap on the project). A contract change updates the same rows instead of adding a second project.
+- `/seed-register` builds or refreshes the projects and register tabs from the accounting system and signed contracts, matching existing rows so nothing is duplicated.
+
+### Deprecated
+- Airtable as a billing-register backend. Not offered in setup; a config that names one makes the register commands stop rather than write to it. (An Airtable base used as a production tracker is unaffected.)
+- Cost Assignment records: no longer drafted or read.
+- The Billing Packets log applies to the local-files backend only; a workbook's packet rows are the log. Hours detail in a workbook is the user's choice (none, a tab, or an attachment).
+
+### Not changed
+- Drafts only; no email is sent without explicit approval. Never double-bill. Every invoice line traces to a register row.
+
 ## [0.6.2] — README refresh (2026-11-17)
 
 ### Changed

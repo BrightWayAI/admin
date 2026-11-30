@@ -1,5 +1,5 @@
 ---
-description: Admin. Configure time-tracking for your billing models, calendar tagging conventions, and invoice preferences. Captures clients with rates, categories, rounding rules, and invoice templates. Re-run anytime to add or update clients.
+description: Admin. Configure time-tracking for your billing models, calendar tagging conventions, the billing register backend (a Google Sheets workbook or local files) and the accountant handoff. Captures clients with rates, categories, rounding rules, and — for a workbook register — your own layout: which tabs and columns you use, your packet format, and what detail your accountant gets. Re-run anytime to add or update clients.
 ---
 
 # /setup-time
@@ -112,17 +112,55 @@ Note: padding is opinionated. Some clients accept it, others don't. Default off.
 This is what lets `/invoices` produce an accountant packet instead of
 client-facing invoice documents. Ask:
 
-- **Register backend** — local files (default, under
-  `<config-root>/plugins/admin-register/`) or Airtable (via connector, if
-  available — ask for a base name, not an ID; the base identifier itself is
-  resolved and stored in user-context, never captured here as plugin content)
+- **Register backend** — one of:
+  - **Local files** (default, under `<config-root>/plugins/admin-register/`)
+  - **Google Sheets workbook** — a spreadsheet that is the register and, if the
+    user wants, also the packet the accountant receives. **The user decides the
+    layout.** Ask which applies:
+    1. **"I already have a workbook."** Ask for it by name or link and resolve it
+       through the connector. Read its tabs and header rows (read-only) and
+       propose a layout map by matching headers to the roles in
+       `references/register-google-sheets.md`. Walk the map with the user one tab
+       at a time; they confirm or correct every role, say which columns are
+       formulas and which are stored as text, and how they tell row types apart.
+       Do not change the sheet to fit the plugin. For a role with no column, say
+       which feature will be off and ask whether they want to add a column
+       themselves, have it added (previewed, confirmed), or leave it.
+    2. **"Set one up for me."** Show the starter layout in
+       `references/templates/register-workbook-starter.md` and ask what to rename,
+       drop, reorder or add before anything is created. Create the workbook only
+       after they approve the final layout, in the location they choose.
+    3. **"I'll describe what I want."** Capture their tabs and columns from
+       scratch, then create it on approval.
+
+    Then ask the format questions, without assuming answers:
+    - **Packet**: a tab per period in the workbook (naming pattern?), a separate
+      file, or the email only; what heads each invoice block, which line columns,
+      where totals go; does a new period start as a copy of the last one?
+    - **Hours detail** for hourly lines: none, a tab, or an attachment.
+    - **Estimates**: one column or a low/high range, or none.
+    - **Where new register rows go**: next to their contract line, or at the end.
+    - **Unit-count tabs** (per-unit billing only): tab, the project it serves,
+      its columns, where rows come from (system, base or file, tables), the rule
+      that makes a unit billable, and the field to stamp once a packet is sent.
+
+    Record in user-context: the **spreadsheet ID**, name and Drive location, and
+    the whole map under `### Workbook layout`. The ID and layout are stored in
+    user-context only, never in plugin content. Re-running setup re-reads the
+    headers and offers to update the map if the workbook has changed.
+  - Airtable as a register backend was deprecated in 0.7.0 and is not offered.
+    If the existing config names one, ask what replaces it and record the old
+    base as **Retired** (name and ID kept for reference; never read or written
+    again). Do not delete the base.
 - **Accounting connector** — none, or which one (QuickBooks first; others can be
   added later) — used by `/seed-register`
 - **Contract location** — where signed contracts live, for `/seed-register` and
   `/setup-notice`
 - **Accountant recipients** — to / cc, for the packet handoff email
 - **Packet format** — email text / .xlsx attachment / shared register view
-  (default email + .xlsx)
+  (default email + .xlsx). Ask whether the accountant can open shared-drive
+  links; if not, record "attach the workbook as .xlsx, no links" so `/invoices`
+  tells you to download and attach it.
 - **Prep day** — day of month to prepare the packet (default: 1st)
 - **Send day** — day of month to send, after review (default: 3rd)
 - **Legacy invoice documents** — on/off (default off). Only turn on if the user
@@ -133,7 +171,10 @@ If a register backend is chosen, mention: "Run `/seed-register` next to pull you
 existing customers, projects, and product/service catalog instead of entering
 everything by hand."
 
-See `references/register-schema.md` for what each entity captures.
+See `references/register-schema.md` for the backends and the local-file entities,
+`references/register-google-sheets.md` for how a workbook is mapped, and
+`references/templates/register-workbook-starter.md` for the optional starter
+layout.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "name": "admin",
-  "version": "0.6.2",
-  "description": "Turn calendar events into a local, reviewable time log and generate a billing packet for your accountant from a configurable billing register, seeded from your accounting system and signed contracts.",
+  "version": "0.7.0",
+  "description": "Turn calendar events into a local, reviewable time log and generate a billing packet for your accountant from one billing register (a Google Sheets workbook or local files), built from your accounting system and signed contracts and reconciled against issued invoices.",
   "author": {
     "name": "BrightWay AI",
     "url": "https://brightwayai.com"
@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "Admin",
     "shortDescription": "Classify calendar time and prepare accountant billing packets",
-    "longDescription": "Turn calendar events into a local, reviewable time log and generate a billing packet for your accountant from a configurable billing register, seeded from your accounting system and signed contracts.",
+    "longDescription": "Turn calendar events into a local, reviewable time log and generate a billing packet for your accountant from one billing register (a Google Sheets workbook or local files), built from your accounting system and signed contracts and reconciled against issued invoices.",
     "developerName": "BrightWay AI",
     "category": "Business",
     "capabilities": [
